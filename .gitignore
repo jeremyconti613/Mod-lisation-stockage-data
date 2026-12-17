@@ -1,0 +1,26 @@
+# Environnements locaux
+.env
+.env.*
+!.env.example
+
+# Environnements virtuels Python
+.venv/
+venv/
+env/
+
+# Caches Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Résultats et volumétries générées
+donnees_volumetrie/
+donnees_50000/
+donnees_*/
+resultats/
+exports/
+*.sql.gz
+*.dump
