@@ -1,0 +1,229 @@
+\documentclass[11pt,a4paper,twocolumn]{article}
+\input{template.tex}
+\hypersetup{pdftitle={INVOFLOW - Stockage et modélisation multidimensionnelle},pdfauthor={M. EL MALKI}}
+\title{INVOFLOW : stockage et modélisation multidimensionnelle des factures électroniques}
+\author{M. EL MALKI\\[1pt]\normalsize Master 1 -- DATA\\\normalsize Module~: Stockage et modélisation multidimensionnelle}
+\date{}
+\makeatletter
+\newcommand{\articlefront}{%
+  \begin{center}
+  {\LARGE\bfseries\@title\par}\vspace{6pt}
+  {\large\@author\par}\vspace{4pt}
+  {\small Cahier des charges -- Mission de réalisation\par}
+  \end{center}
+  \vspace{4pt}
+  {\small\noindent\textbf{Résumé.} Le projet INVOFLOW vise la conception d'un entrepôt de données destiné à l'analyse de factures électroniques hétérogènes. À partir de données brutes et d'un référentiel métier, la mission consiste à concevoir un modèle en étoile, à le décliner dans MySQL ou MongoDB et à optimiser les performances de restitution. Une étude du treillis d'agrégats permet de définir un compromis entre pré-calcul, stockage, temps de réponse et rafraîchissement.\par
+  \noindent\textbf{Mots-clés~:} data warehouse, schéma en étoile, granularité, stockage relationnel, stockage documentaire, treillis d'agrégats, matérialisation, OLAP.\par}
+  \vspace{6pt}\hrule\vspace{7pt}
+}
+\makeatother
+\begin{document}
+\twocolumn[\articlefront]
+\thispagestyle{fancy}
+
+\section{Contexte et problématique}
+Un groupe fictif opérant dans la distribution, le transport, les services numériques et le matériel professionnel dispose de plusieurs applications de facturation. Chacune produit des documents selon son propre format, sa structure et ses conventions de nommage.
+
+Le groupe souhaite centraliser ses factures dans une base décisionnelle pour analyser son activité et comparer les résultats des services au fil du temps.
+
+Votre entreprise a été sélectionnée pour concevoir et mettre en œuvre cet entrepôt de données. Vous devez proposer une solution adaptée aux besoins métier du commanditaire et justifier vos choix d'architecture, de modélisation et de stockage.
+
+\section{Ressources fournies}
+Le jeu initial contient 5\,000 factures fictives réparties entre quatre applications.
+
+\begin{center}
+\small
+\captionof{table}{Répartition du jeu de données initial.}
+\begin{tabularx}{\columnwidth}{@{}lYlr@{}}
+\toprule
+\thd{Application}&\thd{Activité}&\thd{Format}&\thd{Nb}\\\midrule
+RETAIL & Distribution & CSV & 1\,500\\
+TRANSLOG & Transport et logistique & JSON & 1\,250\\
+DIGISERV & Services numériques & JSON & 1\,250\\
+EQUIPRO & Matériel professionnel & CSV & 1\,000\\
+\midrule
+\bfseries Total&&&\bfseries 5\,000\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Les données présentent des différences de noms d'attributs, de types, de formats, d'imbrication et de conventions métier. Certaines contiennent des anomalies. Il s'agit d'extraits applicatifs simplifiés, et non de factures réglementaires complètes.
+
+Le dossier comprend également~:
+\begin{itemize}
+\item le référentiel Excel B2B e-invoicing, flux 1 et 2, v1.0, à utiliser pour interpréter les attributs métier \cite{referentiel}~;
+\item deux exemples XML CII pour observer la structure de factures électroniques~;
+\item un outil permettant de produire jusqu'à 500\,000 factures synthétiques pour les tests de volumétrie.
+\end{itemize}
+Les données ne contiennent ni indication de dimension, ni table de faits prédéfinie. Le modèle décisionnel reste entièrement à construire.
+
+\section{Analyse des besoins}
+La direction souhaite notamment pouvoir répondre aux questions suivantes~:
+\begin{itemize}
+\item Quel volume de factures et quels montants HT, TVA et TTC sont observés par jour, mois et année~?
+\item Quels services concentrent les montants facturés les plus importants~?
+\item Comment évolue l'activité des clients et des fournisseurs au cours du temps~?
+\item Comment se répartissent les factures selon leur état de traitement et leur application d'origine~?
+\item Quels écarts observe-t-on entre les activités sur une même période~?
+\end{itemize}
+Préciser les règles de calcul, le périmètre et l'unité des indicateurs. Distinguer les montants facturés des encaissements réels.
+
+\clearpage
+\section{Conception multidimensionnelle}
+\subsection{Analyse des données sources}
+Identifier les informations métier utiles dans chaque format. S'appuyer sur le référentiel Excel et les exemples XML pour rapprocher les attributs de sens équivalent. Préciser les transformations indispensables, les données manquantes et les règles de qualité retenues. Ne pas inventer d'information absente.
+
+\subsection{Modèle conceptuel en étoile}
+Construire un modèle multidimensionnel en étoile à partir des besoins exprimés (voir \cite{elmalki2016,eda2015}). Le modèle doit faire apparaître et justifier~:
+\begin{itemize}
+\item le ou les processus métier étudiés et la granularité retenue~;
+\item le ou les faits, les dimensions et leurs relations~;
+\item les mesures et leurs propriétés d'additivité~;
+\item les hiérarchies utiles aux analyses~;
+\item les choix de clés métiers et techniques, ainsi que les cardinalités.
+\end{itemize}
+Le jeu initial comporte une ligne métier par facture. Expliquer comment le modèle éviterait les doubles comptages si plusieurs lignes étaient présentes dans une facture. \par\textbf{Historisation des dimensions (SCD).} Les informations descriptives peuvent évoluer. Le type 1 remplace l'ancienne valeur par la nouvelle, sans conserver d'historique. Le type 2 crée une nouvelle version, avec une clé technique distincte et une période de validité, pour préserver les analyses historiques. Par exemple, lorsqu'une adresse change, le type 1 conserve uniquement la nouvelle adresse et le type 2 conserve les deux versions. Justifier le choix selon le besoin métier. Une implémentation complète n'est pas exigée faute d'historique source.
+
+\section{Choix du moteur de stockage}
+Choisir \textbf{MySQL ou MongoDB}. Il n'est pas nécessaire d'implémenter les deux moteurs. Le choix doit être argumenté à partir de la nature des données, des requêtes à supporter, des contraintes d'intégrité et de la volumétrie.
+
+\newpage
+\begin{center}
+\small
+\captionof{table}{Critères de conception physique à étudier.}
+\begin{tabularx}{\columnwidth}{@{}YY@{}}
+\toprule
+\thd{MySQL}&\thd{MongoDB}\\\midrule
+Tables, clés et relations & Collections, documents et références\\
+Jointures et contraintes & Imbrication et jointures documentaires éventuelles\\
+Types SQL et intégrité & Types BSON et validation des documents\\
+Index et plans SQL & Index et plans d'agrégation\\
+Tables de synthèse & Collections de synthèse\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Décliner le modèle conceptuel en un schéma physique adapté au moteur choisi. Justifier la normalisation ou la dénormalisation, les relations, les types, les contraintes d'unicité et la stratégie d'indexation. Dans MongoDB, expliquer comment les concepts du modèle en étoile sont représentés par des documents imbriqués ou des références (voir \cite{iceis2015,iceis2016}). Dans MySQL, expliciter les contraintes et les jointures du modèle relationnel.
+
+\section{Implémentation et alimentation}
+Créer les tables ou collections nécessaires et alimenter le modèle à partir des fichiers fournis. Le choix des moyens de lecture, de transformation et d'injection est libre~; cette étape est un support de la modélisation, et non un objectif central du projet.
+
+Garantir des montants numériques fiables, des dates exploitables et un traitement explicite des anomalies. Contrôler les volumes, les clés uniques et les totaux sur le périmètre accepté. Vérifier qu'un second chargement ne double ni le nombre de factures ni les montants.
+
+\clearpage
+\section{Exploitation analytique}
+Mettre en œuvre les opérations OLAP suivantes. Les exemples ci-dessous portent sur les emprunts d'une médiathèque, indépendamment du modèle INVOFLOW\,:
+\begin{itemize}
+\item \textbf{Drill-down} : descendre du nombre annuel d'emprunts vers les mois, puis les jours.
+\item \textbf{Roll-up} : regrouper les emprunts journaliers par mois, puis par année.
+\item \textbf{Slice} : isoler les emprunts de 2025 en fixant l'année à une seule valeur.
+\item \textbf{Dice} : sélectionner les emprunts de janvier à mars 2025 dans deux médiathèques et deux genres de livres.
+\item \textbf{Pivot} : permuter les lignes (mois) et les colonnes (médiathèques) d'un tableau croisé.
+\end{itemize}
+Transposer ces opérations à votre modèle. Présenter au minimum cinq requêtes analytiques significatives avec leurs résultats (tableaux ou graphiques).
+
+\section{Treillis d'agrégats et optimisation}
+\subsection{Construction du treillis}
+Un agrégat résume plusieurs faits selon un ensemble d'axes ou de niveaux. Le treillis représente les regroupements possibles et les relations permettant de remonter d'un niveau détaillé vers un niveau plus global. Chaque nœud correspond à un regroupement (cuboid), non à une seule valeur \cite{eda2015,iceis2015}.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm, every node/.style={draw=light,rounded corners=1pt,fill=pale,inner sep=3pt,font=\footnotesize},edge/.style={draw=light,thin}]
+\node (t) at (2.9,3.0) {Total};
+\node (a) at (0.55,2.1) {A};
+\node (b) at (2.9,2.1) {B};
+\node (c) at (5.25,2.1) {C};
+\node (ab) at (0.55,1.15) {A,B};
+\node (ac) at (2.9,1.15) {A,C};
+\node (bc) at (5.25,1.15) {B,C};
+\node (abc) at (2.9,0.2) {A,B,C};
+\foreach \x in {a,b,c} \draw[edge] (t)--(\x);
+\foreach \x/\y in {a/ab,a/ac,b/ab,b/bc,c/ac,c/bc} \draw[edge] (\x)--(\y);
+\foreach \x in {ab,ac,bc} \draw[edge] (\x)--(abc);
+\end{tikzpicture}
+\captionof{figure}{Exemple générique de treillis à trois axes. Il ne prescrit pas les dimensions du projet.}
+\end{center}
+
+Pour $n$ axes indépendants (un niveau chacun), le treillis comporte $2^n$ regroupements, total global et détail compris. Avec trois axes, il en existe huit. Les hiérarchies peuvent augmenter ce nombre.
+
+\newpage
+Construire le treillis de votre modèle. Calculer le nombre de regroupements et estimer leur cardinalité (nombre de groupes distincts) et leur coût de stockage. Identifier les regroupements sollicités par les requêtes métier. Une somme ou un comptage additif se recalcule à partir d'un agrégat plus fin. Pour une moyenne, conserver la somme et l'effectif\; un comptage distinct ne se cumule pas en général.
+
+\subsection{Stratégies de matérialisation}
+La matérialisation consiste à stocker les résultats anticipés des agrégations dans des tables ou collections de synthèse, pour éviter de les recalculer à chaque requête.
+
+\begin{center}
+\small
+\captionof{table}{Comparaison des stratégies de calcul.}
+\begin{tabularx}{\columnwidth}{@{}p{2.1cm}YY@{}}
+\toprule
+\thd{Stratégie}&\thd{Avantage}&\thd{Limite}\\\midrule
+À la demande & Peu de stockage & Calcul à chaque requête\\
+Pré-calcul intégral & Résultats rapides & Espace et maintenance élevés\\
+Pré-calcul sélectif & Compromis ciblé & Choix des agrégats à justifier\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Comparer ces trois stratégies. Estimer le coût du pré-calcul intégral si sa réalisation est trop coûteuse. Matérialiser un sous-ensemble pertinent, choisi selon la fréquence des requêtes, le gain de temps, le volume des résultats et le coût de maintenance. Préciser quelles autres agrégations peuvent être dérivées de ce sous-ensemble.
+
+Pour chaque regroupement, estimer l'espace par le nombre de groupes distincts multiplié par la taille moyenne d'un résultat. Ajouter le coût des index et sommer les estimations pour les agrégats matérialisés. Pour évaluer le bénéfice, pondérer le gain de temps par la fréquence d'utilisation des requêtes. Les estimations seront confrontées aux mesures afin de sélectionner les agrégats sous une contrainte de stockage et de maintenance.
+
+\clearpage
+\subsection{Rafraîchissement et cohérence}
+Le rafraîchissement met à jour les agrégats après évolution des faits. Un recalcul complet reconstruit toutes les synthèses\; un recalcul incrémental traite uniquement les groupes affectés par les ajouts, corrections ou suppressions. Le rafraîchissement périodique fixe la fréquence de mise à jour (par exemple chaque jour), indépendamment de la méthode de recalcul. Un résultat pré-calculé peut être temporairement obsolète entre deux rafraîchissements.
+
+Proposer une stratégie et une fréquence d'actualisation adaptées au besoin de fraîcheur. Tester une insertion et une correction de factures, puis contrôler la cohérence des synthèses avec les données détaillées. Comparer les coûts de rafraîchissement complet et incrémental sur un agrégat représentatif, sans double comptage.
+
+\subsection{Expérimentation et performances}
+Évaluer la solution sur 5\,000 puis 500\,000 factures. S'inspirer des principes d'évaluation expérimentale présentés dans \cite{unet2018}. Le jeu augmenté est synthétique et destiné à mesurer les effets du volume, non à représenter une activité réelle.
+
+Pour un ensemble fixe de requêtes, mesurer la performance à la demande puis après indexation et matérialisation sélective. Étudier l'intérêt de la dénormalisation ou du partitionnement selon le moteur et la volumétrie.
+
+Utiliser les mêmes données, requêtes et conditions, répéter les mesures et contrôler l'identité des résultats. Consigner les temps de réponse (ms), l'espace de stockage (données, index, agrégats), le coût du pré-calcul et du rafraîchissement, ainsi que les plans d'exécution.
+
+\begin{center}
+\small
+\captionof{table}{Grille indicative à compléter pour chaque volume.}
+\begin{tabularx}{\columnwidth}{@{}Yrrr@{}}
+\toprule
+\thd{Stratégie}&\thd{T. réponse}&\thd{Stockage}&\thd{Rafraîch.}\\\midrule
+À la demande & -- & -- & --\\
+Intégrale* & -- & -- & --\\
+Sélective & -- & -- & --\\
+\bottomrule
+\end{tabularx}
+\par\footnotesize * Mesures ou estimations justifiées.
+\end{center}
+Conclure sur le compromis entre performance, fraîcheur et coût de stockage. Justifier la stratégie d'agrégation recommandée au commanditaire.
+
+\newpage
+\section{Livrables}
+\begin{itemize}
+\item Analyse des besoins et des structures sources.
+\item Modèle conceptuel en étoile argumenté et modèle physique du moteur retenu.
+\item Scripts de création et d'alimentation de la base.
+\item Requêtes analytiques et résultats.
+\item Treillis d'agrégats, matérialisation et rafraîchissement.
+\item Rapport comparatif des performances et recommandation au commanditaire, avec bibliographie des travaux mobilisés.
+\end{itemize}
+
+\lead{L'objectif est de démontrer que les choix de modélisation et de stockage répondent aux besoins métier et permettent une exploitation analytique fiable et efficace.}
+\begin{thebibliography}{9}
+\small
+\bibitem{referentiel} \textit{Format sémantique B2B e-invoicing, flux 1 et 2, v1.0}. Référentiel Excel fourni avec le projet, onglet Factur-X FR CII D16B EXTENDED.
+
+\bibitem{elmalki2016}
+M. El Malki. \textit{Modélisation NoSQL des entrepôts de données multidimensionnelles massives}. Thèse de doctorat, Université Toulouse - Jean Jaurès, 2016. \href{https://theses.hal.science/tel-02057102}{HAL : tel-02057102}.
+
+\bibitem{eda2015}
+M. Chevalier, M. El Malki, A. Kopliku, O. Teste et R. Tournier. \textit{Entrepôts de données multidimensionnelles NoSQL}. EDA 2015, RNTI-B-11, p. 161--176. \href{https://editions-rnti.fr/render_pdf.php?p=1002133}{Texte en ligne}.
+
+\bibitem{iceis2015}
+M. Chevalier, M. El Malki, A. Kopliku, O. Teste et R. Tournier. \textit{Implementing Multidimensional Data Warehouses into NoSQL}. ICEIS 2015, p. 172--183. \href{https://doi.org/10.5220/0005379801720183}{DOI : 10.5220/0005379801720183}.
+
+\bibitem{iceis2016}
+M. Chevalier, M. El Malki, A. Kopliku, O. Teste et R. Tournier. \textit{Document-oriented Models for Data Warehouses}. ICEIS 2016, p. 142--149. \href{https://doi.org/10.5220/0005830801420149}{DOI : 10.5220/0005830801420149}.
+
+\bibitem{unet2018}
+M. El Malki, A. Kopliku, E. Sabir et O. Teste. \textit{Benchmarking Big Data OLAP NoSQL Databases}. UNet 2018, LNCS 11277, p. 82--94. \href{https://doi.org/10.1007/978-3-030-02849-7_8}{DOI : 10.1007/978-3-030-02849-7\_8}.
+\end{thebibliography}
+\end{document}

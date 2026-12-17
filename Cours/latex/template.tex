@@ -1,0 +1,47 @@
+% Template d'article scientifique générique — compatible pdfLaTeX
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,top=20mm,bottom=19mm,left=19mm,right=19mm,headheight=14pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{microtype}
+\usepackage{tabularx,booktabs,array}
+\usepackage{enumitem,titlesec,fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\definecolor{navy}{gray}{0.12}
+\definecolor{teal}{gray}{0.28}
+\definecolor{pale}{gray}{0.96}
+\definecolor{ink}{gray}{0.06}
+\definecolor{light}{gray}{0.40}
+\color{ink}
+\setlength{\columnsep}{7mm}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{2pt}
+\setlength{\emergencystretch}{1.5em}
+\setlist[itemize]{leftmargin=4mm,itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=5mm,itemsep=1pt,topsep=2pt,parsep=0pt}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.55em}{}
+\titlespacing*{\section}{0pt}{11pt plus 2pt minus 1pt}{4pt}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{7pt plus 1pt minus 1pt}{3pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape INVOFLOW -- Projet M1 DATA}
+\fancyhead[R]{\small M. EL MALKI}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\footrulewidth}{0pt}
+\newcommand{\lead}[1]{\par\smallskip\noindent\textit{#1}\par}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\headrow}{\toprule}
+\newcommand{\thd}[1]{\textbf{#1}}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\muted}[1]{{\small #1}}
+\captionsetup{font=small,labelfont=bf,justification=raggedright,singlelinecheck=false,labelsep=period}
+\renewcommand{\figurename}{Figure}
+\renewcommand{\tablename}{Tableau}
+\renewcommand{\refname}{Références}
+\raggedbottom
